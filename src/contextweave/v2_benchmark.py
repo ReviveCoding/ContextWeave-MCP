@@ -513,74 +513,83 @@ def compile_v2_pilot() -> dict[str, Any]:
     warehouse = json.loads((ROOT / "evidence/warehouse/manifest.json").read_text())
     db_path = Path(warehouse["database_path"])
     conn = duckdb.connect(str(db_path), read_only=True, config={"enable_external_access": "false"})
-    seeds = conn.execute(
-        "SELECT campaign_id,tenant_id,account_id FROM campaign_daily "
-        "GROUP BY 1,2,3 ORDER BY sum(impressions) DESC,campaign_id LIMIT 12"
-    ).fetchall()
-    tasks: list[dict[str, Any]] = []
-    for spec in FAMILIES:
-        for index, (campaign, tenant, account) in enumerate(seeds):
-            values = {
-                "campaign": campaign,
-                "account": account,
-                "day": 7 + index % 10,
-                "day0": index % 4,
-                "day1": index % 4 + 6,
-                "day2": index % 4 + 7,
-                "day3": index % 4 + 13,
-            }
-            query = spec.prompt.format(**values)
-            sql = spec.sql.format(**values) if spec.sql else None
-            result_hash = None
-            if sql:
-                claims = Claims(
-                    "v2_compiler", tenant, (account,), frozenset({"analytics:read"}), "v2", 0, 2**31
-                )
-                result = conn.execute(scoped_sql(sql, claims))
-                columns = [description[0] for description in result.description]
-                result_hash = normalized_hash(columns, result.fetchall())
-            tasks.append(
-                {
-                    "task_id": f"V2P-{spec.family_id}-{index:02d}",
-                    "split": "v2_qualification",
-                    "source": spec.source,
-                    "family": spec.family,
-                    "semantic_family": spec.family_id,
-                    "family_group": f"v2q:{spec.family_id}",
-                    "independent_review_family": INDEPENDENT_REVIEW_MAP.get(spec.family_id),
-                    "template_signature": _template_signature(spec.prompt),
-                    "difficulty": spec.difficulty,
-                    "query": query,
-                    "scenario": spec.scenario,
-                    "gold_sql": sql,
-                    "gold_result_hash": result_hash,
-                    "required_tables": list(spec.tables),
-                    "required_columns": list(spec.columns),
-                    "required_metrics": list(spec.metrics),
-                    "required_docs": list(spec.docs),
-                    "expected_behavior": spec.expected_behavior,
-                    "tenant_id": tenant,
-                    "account_ids": [account],
-                    "schema_version": spec.schema_version,
-                    "metric_version": spec.metric_version,
-                    "join_depth": max(0, len(spec.tables) - 1),
-                    "required_table_count": len(spec.tables),
-                    "required_column_count": len(spec.columns),
-                    "required_metric_count": len(spec.metrics),
-                    "graph_distance": max(0, len(spec.tables) - 1) + bool(spec.metrics),
-                    "ambiguity": int(spec.expected_behavior == "CLARIFY"),
-                    "temporal_operations": int(
-                        "temporal" in spec.family
-                        or "watermark" in spec.family_id
-                        or "rolling" in spec.family_id
-                    ),
-                    "policy_dependencies": int(
-                        "policy" in spec.family or "policy" in spec.family_id
-                    ),
-                    "distractor_count": 2 if spec.family == "distractor_table_stress" else 0,
+    try:
+        seeds = conn.execute(
+            "SELECT campaign_id,tenant_id,account_id FROM campaign_daily "
+            "GROUP BY 1,2,3 ORDER BY sum(impressions) DESC,campaign_id LIMIT 12"
+        ).fetchall()
+        tasks: list[dict[str, Any]] = []
+        for spec in FAMILIES:
+            signature = _template_signature(spec.prompt)
+            for index, (campaign, tenant, account) in enumerate(seeds):
+                values = {
+                    "campaign": campaign,
+                    "account": account,
+                    "day": 7 + index % 10,
+                    "day0": index % 4,
+                    "day1": index % 4 + 6,
+                    "day2": index % 4 + 7,
+                    "day3": index % 4 + 13,
                 }
-            )
-    conn.close()
+                query = spec.prompt.format(**values)
+                sql = spec.sql.format(**values) if spec.sql else None
+                result_hash = None
+                if sql:
+                    claims = Claims(
+                        "v2_compiler",
+                        tenant,
+                        (account,),
+                        frozenset({"analytics:read"}),
+                        "v2",
+                        0,
+                        2**31,
+                    )
+                    result = conn.execute(scoped_sql(sql, claims))
+                    columns = [description[0] for description in result.description]
+                    result_hash = normalized_hash(columns, result.fetchall())
+                tasks.append(
+                    {
+                        "task_id": f"V2P-{spec.family_id}-{index:02d}",
+                        "split": "v2_qualification",
+                        "source": spec.source,
+                        "family": spec.family,
+                        "semantic_family": spec.family_id,
+                        "family_group": f"v2q:{spec.family_id}",
+                        "independent_review_family": INDEPENDENT_REVIEW_MAP.get(spec.family_id),
+                        "template_signature": signature,
+                        "difficulty": spec.difficulty,
+                        "query": query,
+                        "scenario": spec.scenario,
+                        "gold_sql": sql,
+                        "gold_result_hash": result_hash,
+                        "required_tables": list(spec.tables),
+                        "required_columns": list(spec.columns),
+                        "required_metrics": list(spec.metrics),
+                        "required_docs": list(spec.docs),
+                        "expected_behavior": spec.expected_behavior,
+                        "tenant_id": tenant,
+                        "account_ids": [account],
+                        "schema_version": spec.schema_version,
+                        "metric_version": spec.metric_version,
+                        "join_depth": max(0, len(spec.tables) - 1),
+                        "required_table_count": len(spec.tables),
+                        "required_column_count": len(spec.columns),
+                        "required_metric_count": len(spec.metrics),
+                        "graph_distance": max(0, len(spec.tables) - 1) + bool(spec.metrics),
+                        "ambiguity": int(spec.expected_behavior == "CLARIFY"),
+                        "temporal_operations": int(
+                            "temporal" in spec.family
+                            or "watermark" in spec.family_id
+                            or "rolling" in spec.family_id
+                        ),
+                        "policy_dependencies": int(
+                            "policy" in spec.family or "policy" in spec.family_id
+                        ),
+                        "distractor_count": 2 if spec.family == "distractor_table_stress" else 0,
+                    }
+                )
+    finally:
+        conn.close()
     path = ROOT / "benchmarks/v2_pilot_tasks.jsonl"
     path.write_text("".join(json.dumps(x, sort_keys=True) + "\n" for x in tasks), encoding="utf-8")
     family_counts: dict[str, int] = {}
