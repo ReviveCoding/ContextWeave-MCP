@@ -6,7 +6,6 @@ import gc
 import hashlib
 import json
 import time
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -15,9 +14,9 @@ from sentence_transformers import SentenceTransformer
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from contextweave.evidence import ROOT, atomic_json, utc_now
+from contextweave.paths import require_snapshot, snapshot_path
 from contextweave.retrieval import BM25, MODEL_REVISION, corpus
 
-HF_ROOT = Path("/home/bjw-0/.cache/contextweave-mcp/hf/hub")
 RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
 
 
@@ -35,7 +34,7 @@ def embed_queries(batch_size: int = 64) -> dict[str, Any]:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required for BGE-M3 query embeddings")
     tasks = _tasks()
-    model_path = HF_ROOT / "models--BAAI--bge-m3/snapshots" / MODEL_REVISION
+    model_path = require_snapshot(snapshot_path("BAAI/bge-m3", MODEL_REVISION))
     model = SentenceTransformer(str(model_path), device="cuda", trust_remote_code=False)
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
@@ -53,6 +52,7 @@ def embed_queries(batch_size: int = 64) -> dict[str, Any]:
     receipt = {
         "timestamp_utc": utc_now(),
         "model": "BAAI/bge-m3",
+        "model_path": str(model_path),
         "revision": MODEL_REVISION,
         "device": torch.cuda.get_device_name(0),
         "dtype": str(vectors.dtype),
@@ -81,7 +81,7 @@ def rerank_pilot(batch_size: int = 24, candidate_k: int = 20) -> dict[str, Any]:
     query_vectors = np.load(ROOT / "evidence/retrieval/bge_m3_pilot_queries.npy")
     if len(query_vectors) != len(tasks) or len(doc_vectors) != len(docs):
         raise ValueError("embedding/corpus identity mismatch")
-    model_path = HF_ROOT / "models--BAAI--bge-reranker-v2-m3/snapshots" / RERANKER_REVISION
+    model_path = require_snapshot(snapshot_path("BAAI/bge-reranker-v2-m3", RERANKER_REVISION))
     tokenizer = AutoTokenizer.from_pretrained(str(model_path), local_files_only=True)
     model = (
         AutoModelForSequenceClassification.from_pretrained(
@@ -139,6 +139,7 @@ def rerank_pilot(batch_size: int = 24, candidate_k: int = 20) -> dict[str, Any]:
     receipt = {
         "timestamp_utc": utc_now(),
         "reranker": "BAAI/bge-reranker-v2-m3",
+        "model_path": str(model_path),
         "revision": RERANKER_REVISION,
         "device": torch.cuda.get_device_name(0),
         "dtype": "bfloat16",

@@ -48,6 +48,8 @@ The [claim ledger](reports/CLAIM_LEDGER.md), [power analysis](reports/E07_POWER_
 
 ## MCP and software checks
 
+Data files, model snapshots and the warehouse default to the current user's `~/.cache/contextweave-mcp`. Set `CONTEXTWEAVE_CACHE_DIR` before starting the process to use another location. `CONTEXTWEAVE_DB` selects a specific warehouse file.
+
 Eight read-only MCP tools cover schema search, metric definitions, policy lookup, freshness, time-series queries, SQL explanation, and sandboxed queries. Smoke tests exercised in-memory, stdio, and Streamable HTTP paths. These checks do not establish production availability or security certification.
 
 The CPU quality suite uses Python 3.12 and locked dependencies:

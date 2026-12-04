@@ -16,6 +16,7 @@ from contextweave.benchmark import normalized_hash
 from contextweave.context_planner import plan_context
 from contextweave.evidence import ROOT, atomic_json, load_state, save_state, utc_now
 from contextweave.model_pilot import MODEL_DIR, QWEN_REVISION, _context_for, _sql_from_text
+from contextweave.paths import require_snapshot
 from contextweave.retrieval import BM25, corpus
 from contextweave.security import Claims, run_readonly_sql
 
@@ -150,6 +151,7 @@ def run() -> dict[str, Any]:
         if set(rankings) != set(task_ids):
             raise RuntimeError("v2 ranking task IDs changed")
     started = utc_now()
+    require_snapshot(MODEL_DIR)
     tokenizer = AutoTokenizer.from_pretrained(str(MODEL_DIR), local_files_only=True)
     tokenizer.padding_side = "left"
     if tokenizer.pad_token_id is None:
@@ -291,6 +293,7 @@ def run() -> dict[str, Any]:
         "load_seconds": load_seconds,
         "peak_vram_bytes": torch.cuda.max_memory_allocated(),
         "model_revision": QWEN_REVISION,
+        "model_path": str(MODEL_DIR),
         "backend": "transformers",
         "dtype": "bfloat16",
         "device": torch.cuda.get_device_name(0),

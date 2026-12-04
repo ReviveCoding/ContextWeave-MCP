@@ -7,13 +7,13 @@ import math
 import re
 import time
 from collections import Counter
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from contextweave.catalog import METRICS
 from contextweave.evidence import ROOT, atomic_json, file_sha256, utc_now
+from contextweave.paths import require_snapshot, snapshot_path
 from contextweave.warehouse import BASE, CUSTOM
 
 MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
@@ -104,12 +104,7 @@ def embed_catalog(batch_size: int = 64) -> dict[str, Any]:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required: no CPU fallback for BGE-M3 embedding")
     docs = corpus()
-    cache = (
-        Path("/home/bjw-0/.cache/contextweave-mcp/hf/hub/models--BAAI--bge-m3/snapshots")
-        / MODEL_REVISION
-    )
-    if not cache.exists():
-        raise FileNotFoundError(cache)
+    cache = require_snapshot(snapshot_path("BAAI/bge-m3", MODEL_REVISION))
     started = time.perf_counter()
     model = SentenceTransformer(str(cache), device="cuda", trust_remote_code=False)
     vectors = model.encode(
@@ -128,6 +123,7 @@ def embed_catalog(batch_size: int = 64) -> dict[str, Any]:
         "timestamp_utc": utc_now(),
         "model": "BAAI/bge-m3",
         "revision": MODEL_REVISION,
+        "model_path": str(cache),
         "device": torch.cuda.get_device_name(0),
         "backend": "sentence-transformers/torch",
         "dtype": str(vectors.dtype),
