@@ -11,6 +11,7 @@ from mcp.server import MCPServer
 
 from contextweave.catalog import METRICS, metric_graph
 from contextweave.context import lexical_score
+from contextweave.paths import CACHE_ROOT
 from contextweave.security import SecurityError, run_readonly_sql, validate_sql, verify_token
 
 mcp = MCPServer("ContextWeave-MCP")
@@ -44,7 +45,7 @@ def _database() -> Path:
     return Path(
         os.environ.get(
             "CONTEXTWEAVE_DB",
-            "/home/bjw-0/.cache/contextweave-mcp/warehouse/contextweave_v2.duckdb",
+            str(CACHE_ROOT / "warehouse" / "contextweave_v2.duckdb"),
         )
     )
 

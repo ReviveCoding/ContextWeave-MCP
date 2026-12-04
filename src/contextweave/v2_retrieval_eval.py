@@ -14,8 +14,9 @@ from sentence_transformers import SentenceTransformer
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from contextweave.evidence import ROOT, atomic_json, utc_now
+from contextweave.paths import require_snapshot, snapshot_path
 from contextweave.retrieval import BM25, MODEL_REVISION, corpus
-from contextweave.retrieval_eval import HF_ROOT, RERANKER_REVISION
+from contextweave.retrieval_eval import RERANKER_REVISION
 
 
 def _tasks() -> list[dict[str, Any]]:
@@ -32,7 +33,7 @@ def embed_queries(batch_size: int = 64) -> dict[str, Any]:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required for v2 BGE-M3 query embeddings")
     tasks = _tasks()
-    model_path = HF_ROOT / "models--BAAI--bge-m3/snapshots" / MODEL_REVISION
+    model_path = require_snapshot(snapshot_path("BAAI/bge-m3", MODEL_REVISION))
     model = SentenceTransformer(str(model_path), device="cuda", trust_remote_code=False)
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
@@ -55,6 +56,7 @@ def embed_queries(batch_size: int = 64) -> dict[str, Any]:
             (ROOT / "benchmarks/v2_pilot_tasks.jsonl").read_bytes()
         ).hexdigest(),
         "model": "BAAI/bge-m3",
+        "model_path": str(model_path),
         "revision": MODEL_REVISION,
         "device": torch.cuda.get_device_name(0),
         "dtype": str(vectors.dtype),
@@ -89,7 +91,7 @@ def rerank(batch_size: int = 24, candidate_k: int = 20) -> dict[str, Any]:
     if len(query_vectors) != len(tasks) or len(doc_vectors) != len(docs):
         raise RuntimeError("v2 embedding/corpus identity mismatch")
     bm25 = BM25([doc["text"] for doc in docs])
-    model_path = HF_ROOT / "models--BAAI--bge-reranker-v2-m3/snapshots" / RERANKER_REVISION
+    model_path = require_snapshot(snapshot_path("BAAI/bge-reranker-v2-m3", RERANKER_REVISION))
     tokenizer = AutoTokenizer.from_pretrained(str(model_path), local_files_only=True)
     model = (
         AutoModelForSequenceClassification.from_pretrained(
@@ -154,6 +156,7 @@ def rerank(batch_size: int = 24, candidate_k: int = 20) -> dict[str, Any]:
             (ROOT / "benchmarks/v2_pilot_tasks.jsonl").read_bytes()
         ).hexdigest(),
         "reranker": "BAAI/bge-reranker-v2-m3",
+        "model_path": str(model_path),
         "revision": RERANKER_REVISION,
         "device": torch.cuda.get_device_name(0),
         "dtype": "bfloat16",

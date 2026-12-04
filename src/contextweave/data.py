@@ -9,8 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from contextweave.evidence import ROOT, atomic_json, load_state, record, save_state, utc_now
+from contextweave.paths import CACHE_ROOT
 
-SCRATCH = Path("/home/bjw-0/.cache/contextweave-mcp")
+SCRATCH = CACHE_ROOT
 CRITEO = SCRATCH / "source/criteo_attribution_dataset.tsv.gz"
 SPIDER = SCRATCH / "source/Spider2/spider2-dbt"
 EXPECTED_COLUMNS = [
@@ -141,7 +142,7 @@ def eda() -> dict[str, Any]:
     parquet = scratch / "criteo_events.parquet"
     db = duckdb.connect()
     db.execute("SET memory_limit='8GB'")
-    db.execute(f"SET temp_directory='{SCRATCH / 'duckdb_tmp'}'")
+    db.execute("SET temp_directory = ?", [str(SCRATCH / "duckdb_tmp")])
     source_path = str(CRITEO).replace("'", "''")
     parquet_path = str(parquet).replace("'", "''")
     if not parquet.is_file():

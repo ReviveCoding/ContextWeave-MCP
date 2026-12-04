@@ -15,14 +15,12 @@ from typing import Any, cast
 from contextweave.benchmark import normalized_hash
 from contextweave.context_planner import plan_context
 from contextweave.evidence import ROOT, atomic_json, load_state, record, save_state, utc_now
+from contextweave.paths import require_snapshot, snapshot_path
 from contextweave.retrieval import BM25, corpus
 from contextweave.security import Claims, SecurityError, run_readonly_sql
 
 QWEN_REVISION = "1cfa9a7208912126459214e8b04321603b3df60c"
-MODEL_DIR = (
-    Path("/home/bjw-0/.cache/contextweave-mcp/hf/hub/models--Qwen--Qwen3-4B/snapshots")
-    / QWEN_REVISION
-)
+MODEL_DIR = snapshot_path("Qwen/Qwen3-4B", QWEN_REVISION)
 SYSTEM_PROMPT = (
     "You write one safe DuckDB SELECT query for a governed analytical warehouse. "
     "Return SQL only, without markdown or explanation. Use the supplied schema and exact metric formulas. "
@@ -125,8 +123,7 @@ def run_pilot() -> dict[str, Any]:
     _assert_exclusive_gpu_owner(set())
     if not torch.cuda.is_available():
         raise RuntimeError("GPU-designated pilot cannot run on CPU")
-    if not MODEL_DIR.exists():
-        raise FileNotFoundError(MODEL_DIR)
+    require_snapshot(MODEL_DIR)
     started = utc_now()
     task_path = ROOT / "benchmarks/pilot_programmatic.jsonl"
     task_identity = hashlib.sha256(task_path.read_bytes()).hexdigest()
@@ -307,6 +304,7 @@ def run_pilot() -> dict[str, Any]:
         "load_seconds": load_seconds,
         "peak_vram_bytes": torch.cuda.max_memory_allocated(),
         "model_revision": QWEN_REVISION,
+        "model_path": str(MODEL_DIR),
         "backend": "transformers",
         "dtype": "bfloat16",
         "device": torch.cuda.get_device_name(0),
