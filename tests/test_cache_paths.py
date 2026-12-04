@@ -19,8 +19,10 @@ def test_home_and_configured_cache_roots(tmp_path: Path) -> None:
             [
                 sys.executable,
                 "-c",
-                "from contextweave.paths import require_snapshot, snapshot_path; "
-                "print(require_snapshot(snapshot_path('BAAI/bge-m3', 'pinned')))",
+                (
+                    "from contextweave.paths import require_snapshot, snapshot_path; "
+                    "print(require_snapshot(snapshot_path('BAAI/bge-m3', 'pinned')))"
+                ),
             ],
             env=env,
             capture_output=True,
@@ -28,3 +30,14 @@ def test_home_and_configured_cache_roots(tmp_path: Path) -> None:
             check=True,
         )
         assert Path(process.stdout.strip()) == snapshot
+
+
+def test_missing_pinned_snapshot_reports_its_path(tmp_path: Path) -> None:
+    import pytest
+
+    from contextweave.paths import require_snapshot
+
+    missing = tmp_path / "snapshots" / "pinned"
+    with pytest.raises(FileNotFoundError) as error:
+        require_snapshot(missing)
+    assert str(error.value) == str(missing)
