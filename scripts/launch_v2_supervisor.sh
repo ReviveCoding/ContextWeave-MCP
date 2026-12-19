@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/paths.sh"
 
-repo=/mnt/c/Users/bjw-0/Downloads/ContextWeave-MCP
-scratch=/home/bjw-0/.cache/contextweave-mcp
+repo="$CONTEXTWEAVE_REPO"
+scratch="$CONTEXTWEAVE_SCRATCH"
 cd "$repo"
 mkdir -p "$scratch"
 export PYTHONPATH="$repo/src"

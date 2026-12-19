@@ -21,7 +21,7 @@ from wait_for_gpu_idle import wait_for_verified_idle
 from contextweave.evidence import ROOT, atomic_json, load_state, save_state, utc_now
 from contextweave.v2_power import plan
 
-SCRATCH = Path("/home/bjw-0/.cache/contextweave-mcp")
+SCRATCH = Path(os.environ.get("CONTEXTWEAVE_SCRATCH") or Path.home() / ".cache/contextweave-mcp")
 PROTOCOL = "ContextWeave-v2-family-diverse-qualification"
 TASK_PATH = ROOT / "benchmarks/v2_pilot_tasks.jsonl"
 QWEN_REVISION = "1cfa9a7208912126459214e8b04321603b3df60c"
