@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/paths.sh"
 
-export CONTEXTWEAVE_REPO="/mnt/c/Users/bjw-0/Downloads/ContextWeave-MCP"
-export CONTEXTWEAVE_SCRATCH="/home/bjw-0/.cache/contextweave-mcp"
 
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES=0

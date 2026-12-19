@@ -91,3 +91,7 @@ Start with the [executive summary](reports/EXECUTIVE_SUMMARY.md) or [final techn
 Author: Jinwoo Bae. Citation metadata is provided in [CITATION.cff](CITATION.cff).
 
 This repository currently has no software license. Public access does not grant permission to copy, modify, or redistribute it beyond applicable law.
+
+## Runtime paths
+
+Launchers derive the checkout from `scripts/paths.sh`. Set `CONTEXTWEAVE_REPO` to use another checkout and `CONTEXTWEAVE_SCRATCH` to move the virtual environment, logs and checkpoints. The default scratch path is `$HOME/.cache/contextweave-mcp`. Use the same scratch path when resuming an existing run.

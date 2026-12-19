@@ -16,7 +16,7 @@ from wait_for_gpu_idle import gpu_pids
 from contextweave.evidence import ROOT, atomic_json, load_state, save_state, utc_now
 from contextweave.power import plan_power
 
-SCRATCH = Path("/home/bjw-0/.cache/contextweave-mcp")
+SCRATCH = Path(os.environ.get("CONTEXTWEAVE_SCRATCH") or Path.home() / ".cache/contextweave-mcp")
 TASK_HASH = "6cfa67f0abd89b954210d68e88f8cdbc9c1cd3bb961c65b899759c89dc21363f"
 MODEL_REVISION = "1cfa9a7208912126459214e8b04321603b3df60c"
 CHECKPOINT = ROOT / "evidence/pilot/c1_qwen3_4b.jsonl"

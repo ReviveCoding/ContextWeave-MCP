@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-scratch_dir=/home/bjw-0/.cache/contextweave-mcp
+source "$(dirname -- "${BASH_SOURCE[0]}")/paths.sh"
+scratch_dir="$CONTEXTWEAVE_SCRATCH"
 export UV_PROJECT_ENVIRONMENT="$scratch_dir/venv"
-cd "$repo_dir"
+cd "$CONTEXTWEAVE_REPO"
 
 uv run --frozen python scripts/verify_release_environment.py
 uv run --frozen ruff format --check src tests scripts
