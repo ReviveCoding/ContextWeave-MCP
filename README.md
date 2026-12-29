@@ -34,6 +34,8 @@ The v2 benchmark consists of 360 paired tasks grouped into 30 semantic families.
 | C1: governed context selection | 247/360 | 68.61% |
 | Observed paired difference | +47 net wins | +13.06 percentage points |
 
+Of the 360 tasks, 75 succeeded only with C1 and 28 only with BM25. This accounts for the 47 additional successes.
+
 **These are qualification results, not confirmatory evidence of improvement.** The observed difference was concentrated in governed-behavior tasks, with remaining regressions in some SQL, refusal, and nested-metric families.
 
 [Baseline comparison](figures/posthoc/P03_family_success_comparison.svg) · [Failure analysis](reports/posthoc/ERROR_ANALYSIS.md) · [Retrieval analysis](reports/posthoc/RETRIEVAL_CONTEXT_ANALYSIS.md)
