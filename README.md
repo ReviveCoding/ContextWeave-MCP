@@ -6,7 +6,9 @@
 
 ContextWeave-MCP selects evidence for an analytics agent by resolving metric and schema dependencies and checking freshness and authorization before packing the context.
 
-With Qwen3-4B and a 1,024-token budget held fixed, the agent succeeded on 247 of 360 qualification tasks versus 200 with BM25. It gained 75 successes and lost 28. Most of the gains came from policy-sensitive tasks. The study lacked power for a confirmatory comparison. [Qualification results](reports/FINAL_TECHNICAL_REPORT.md)
+With Qwen3-4B and a 1,024-token budget, ContextWeave succeeded on 247 of 360 qualification tasks versus 200 with BM25. It gained 75 successes and lost 28. The study lacked power for a confirmatory comparison. [Qualification results](reports/FINAL_TECHNICAL_REPORT.md)
+
+A [breakdown by task](reports/posthoc/SLICE_ANALYSIS.md) shows where the 47 net gains came from. ContextWeave handled 35 of 48 requests that required fresh data, up from 12 with BM25. When the agent needed to ask for clarification, it succeeded on 13 of 24 tasks versus zero with BM25.
 
 This is a local research implementation over public events and controlled synthetic enterprise metadata, not an integration with a production advertising system.
 
