@@ -4,7 +4,9 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Release](https://img.shields.io/github/v/release/ReviveCoding/ContextWeave-MCP?label=release)](https://github.com/ReviveCoding/ContextWeave-MCP/releases)
 
-ContextWeave-MCP evaluates how a tool-using analytical agent selects enough context to answer a question without relying only on semantic similarity. The system retrieves candidate evidence, resolves metric and schema dependencies, enforces freshness and authorization rules, and packs context within a fixed token budget.
+ContextWeave-MCP selects evidence for an analytics agent by resolving metric and schema dependencies and checking freshness and authorization before packing the context.
+
+With Qwen3-4B and a 1,024-token budget held fixed, the agent succeeded on 247 of 360 qualification tasks versus 200 with BM25. It gained 75 successes and lost 28. Most of the gains came from policy-sensitive tasks. The study lacked power for a confirmatory comparison. [Qualification results](reports/FINAL_TECHNICAL_REPORT.md)
 
 This is a local research implementation over public events and controlled synthetic enterprise metadata, not an integration with a production advertising system.
 
